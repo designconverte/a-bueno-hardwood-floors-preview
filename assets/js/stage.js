@@ -365,6 +365,10 @@
     lvp: ['New LVP floor', 'Visualization on a real room'],
     hardwood: ['New hardwood floor', 'Visualization on a real room']
   };
+  // a página pode trocar o texto de um estado (data-cap-c1="…"): as LPs não citam número de demãos
+  Object.keys(CAP).forEach(function (k) { var v = root.getAttribute('data-cap-' + k); if (v) CAP[k] = [v, CAP[k][1]]; });
+  // data-stage-only="refinish" (LPs de refinishing): o palco só faz o serviço da página, sem piso novo por cima
+  var onlyRefinish = root.getAttribute('data-stage-only') === 'refinish';
   var capNow = '';
   function caption(k) {
     if (k === capNow) return; capNow = k;
@@ -466,6 +470,7 @@
   }
 
   function preloadNew() {
+    if (onlyRefinish) return;
     var go = function () { load('lvp'); load('hardwood'); };
     if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 3000 }); else setTimeout(go, 1500);
   }
@@ -560,6 +565,7 @@
   window.ABStage = {
     run: function (service) {
       touched = true;
+      if (onlyRefinish && service !== 'hardwood-floor-refinishing') return;
       if (service === 'lvp-flooring-installation') install('lvp');
       else if (service === 'hardwood-floor-installation') install('hardwood');
       else finishRefinish();

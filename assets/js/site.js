@@ -65,7 +65,7 @@
     hdr.classList.toggle('is-solid', y > limit);
     var menuOpen = doc.classList.contains('menu-open');
     // capítulos presos no celular (obras, "why people call"): o header fica, senão sobra uma faixa vazia em cima
-    var keep = $$('.work__track.is-scrub, .why.is-rail').some(function (el) { var r = el.getBoundingClientRect(); return r.top <= 72 && r.bottom > 72; });
+    var keep = $$('.work__track.is-scrub, .why.is-rail, [data-pin-rail].is-rail, [data-loupe].is-stuck').some(function (el) { var r = el.getBoundingClientRect(); return r.top <= 72 && r.bottom > 72; });
     hdr.classList.toggle('is-hidden', !menuOpen && !keep && y > 900 && y > lastY + 4);
     if (keep || y < lastY - 4 || y < 900) hdr.classList.remove('is-hidden');
     lastY = y;
@@ -587,7 +587,7 @@
     var ok = /^\d{5}$/.test(z);
     err.hidden = ok; input.setAttribute('aria-invalid', ok ? 'false' : 'true');
     if (!ok) { input.focus(); return; }
-    goEstimate({ zip: z });
+    goEstimate({ zip: z, service: zc.getAttribute('data-service') || '' });
   });
 
   /* ── 12 · "what's under there": the worn strip gets one pass with the scroll ── */
@@ -680,5 +680,129 @@
     if (t) { e.preventDefault(); scrollToEl(t, -84); }
   });
 
+  /* ── LPs (F4b): poucos cartões (≤ 3) = grade no desktop e trilho preso no celular (regra da fábrica). Mesma mecânica
+     do "why people call" da home, para qualquer seção com data-pin-rail: a seção fica presa e a rolagem vertical passa
+     pelos cartões até o último. Reduced motion: carrossel de arrastar com a mesma barra. ── */
+  $$('[data-pin-rail]').forEach(function (sec) {
+    var grid = $('[data-rail-track]', sec), stick = $('[data-rail-stick]', sec) || $('.wrap', sec);
+    var fill = $('[data-rail-fill]', sec), iEl = $('[data-rail-i]', sec), tot = $('[data-rail-total]', sec);
+    if (!grid || !stick) return;
+    var cards = Array.prototype.slice.call(grid.children), n = cards.length;
+    if (tot) tot.textContent = String(n);
+    var mq = window.matchMedia('(max-width: 639px)');
+    var rail = false, raf = 0, dist = 0, TOP = 64;
+    function paint(f) {
+      f = Math.max(0, Math.min(1, f));
+      if (fill) fill.style.transform = 'scaleX(' + (1 / n + (1 - 1 / n) * f).toFixed(4) + ')';
+      if (iEl) iEl.textContent = String(Math.round(f * (n - 1)) + 1);
+    }
+    function measure() {
+      grid.style.transform = '';
+      var g = grid.getBoundingClientRect(), last = cards[n - 1].getBoundingClientRect();
+      dist = Math.max(0, Math.round(last.right - (g.right - 16)));
+      sec.style.setProperty('--dist', dist + 'px');
+    }
+    function update() {
+      raf = 0;
+      if (!rail) return;
+      var r = sec.getBoundingClientRect(), T = sec.offsetHeight - stick.offsetHeight;
+      var hold = Math.max(0, (T - dist) / 2);
+      var x = Math.max(0, Math.min(dist, TOP - r.top - hold));
+      grid.style.transform = 'translate3d(' + (-x).toFixed(1) + 'px,0,0)';
+      paint(dist ? x / dist : 0);
+    }
+    var kick = function () { if (!raf) raf = requestAnimationFrame(update); };
+    function set() {
+      var want = mq.matches && !reduce;
+      if (want !== rail) {
+        rail = want;
+        sec.classList.toggle('is-rail', rail);
+        if (!rail) { grid.style.transform = ''; sec.style.removeProperty('--dist'); }
+        if (hasST) window.ScrollTrigger.refresh();
+      }
+      if (rail) { measure(); kick(); }
+    }
+    window.addEventListener('scroll', kick, { passive: true });
+    // teclado: o cartão que recebe o foco vem para a tela
+    grid.addEventListener('focusin', function (e) {
+      if (!rail) return;
+      var k = cards.indexOf(cards.filter(function (c) { return c.contains(e.target); })[0]);
+      if (k < 0) return;
+      var T = sec.offsetHeight - stick.offsetHeight, hold = Math.max(0, (T - dist) / 2);
+      window.scrollTo({ top: sec.getBoundingClientRect().top + window.scrollY - TOP + hold + (n > 1 ? dist * k / (n - 1) : 0), behavior: 'auto' });
+    });
+    grid.addEventListener('scroll', function () {
+      if (!rail) paint(grid.scrollWidth > grid.clientWidth ? grid.scrollLeft / (grid.scrollWidth - grid.clientWidth) : 0);
+    }, { passive: true });
+    var lw = window.innerWidth;
+    window.addEventListener('resize', function () { if (window.innerWidth !== lw) { lw = window.innerWidth; set(); } });
+    if (mq.addEventListener) mq.addEventListener('change', set); else mq.addListener(set);
+    set();
+    paint(0);
+  });
+
+  /* ── LP · "up close": a lupa. Cada ponto (data-spot="x,y,zoom", frações da foto) aproxima a foto real daquele lugar.
+     Desktop: o ponto sob o mouse, com foco ou clicado manda na foto. Celular: a foto fica presa no alto e o ponto que
+     passa pelo meio da tela manda (como o processo). Sem JS: a foto inteira e os três pontos em texto. ── */
+  $$('[data-loupe]').forEach(function (sec) {
+    var view = $('[data-loupe-view]', sec), img = view ? $('img', view) : null;
+    var pts = $$('[data-spot]', sec), pins = $$('[data-pin]', sec);
+    if (!view || !img || !pts.length) return;
+    var on = -2, mq = window.matchMedia('(max-width: 1023px)');
+    function go(k) {
+      if (k === on) return;
+      on = k;
+      pts.forEach(function (p, j) { p.classList.toggle('is-on', j === k); p.setAttribute('aria-pressed', String(j === k)); });
+      pins.forEach(function (p, j) { p.classList.toggle('is-on', j === k); });
+      sec.classList.toggle('is-zoom', k >= 0);
+      // sem ponto: a foto inteira (no celular, centrada no quadro preso)
+      var v = k < 0 ? [0.5, 0.5, 1] : pts[k].getAttribute('data-spot').split(',').map(Number);
+      if (k < 0 && !mq.matches) { img.style.transform = ''; return; }
+      var z = v[2] || 2.4, x = v[0], y = v[1];
+      // aproxima com o ponto no centro do quadro, sem mostrar borda vazia
+      var w = view.clientWidth, h = view.clientHeight, iw = img.offsetWidth, ih = img.offsetHeight;
+      var tx = Math.min(0, Math.max(w - iw * z, w / 2 - x * iw * z)), ty = Math.min(0, Math.max(h - ih * z, h / 2 - y * ih * z));
+      img.style.transform = 'translate3d(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px,0) scale(' + z + ')';
+    }
+    pts.forEach(function (p, k) {
+      p.addEventListener('click', function () { go(on === k ? -1 : k); });
+      p.addEventListener('mouseenter', function () { if (isDesktop()) go(k); });
+      p.addEventListener('focus', function () { go(k); });
+    });
+    pins.forEach(function (p, k) { p.addEventListener('click', function () { go(on === k ? -1 : k); }); });
+    var list = $('[data-loupe-list]', sec);
+    if (list) list.addEventListener('mouseleave', function () { if (isDesktop() && !list.contains(document.activeElement)) go(-1); });
+    var io = null;
+    function setMode() {
+      if (io) { io.disconnect(); io = null; }
+      sec.classList.toggle('is-stuck', mq.matches);
+      if (mq.matches && 'IntersectionObserver' in window) {
+        io = new IntersectionObserver(function (es) {
+          es.forEach(function (e) { if (e.isIntersecting) go(pts.indexOf(e.target)); });
+        }, { rootMargin: '-66% 0px -16% 0px' });  // a faixa fica abaixo da foto presa
+        pts.forEach(function (p) { io.observe(p); });
+      }
+    }
+    if (mq.addEventListener) mq.addEventListener('change', setMode); else mq.addListener(setMode);
+    setMode();
+    if ('ResizeObserver' in window) new ResizeObserver(function () { var k = on; on = -2; go(k); }).observe(view);
+    else go(-1);
+    var lw2 = window.innerWidth;
+    window.addEventListener('resize', function () { if (window.innerWidth === lw2) return; lw2 = window.innerWidth; var k = on; on = -2; go(k); });
+  });
+
+  /* ── LP · um clipe que toca uma vez quando chega à tela (~4 s, WCAG 2.2.2); reduced motion fica no pôster ── */
+  $$('video[data-play-once]').forEach(function (v) {
+    if (reduce || !('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (es) {
+      if (!es[0].isIntersecting) return;
+      io.disconnect();
+      if (!v.src && v.getAttribute('data-src')) v.src = new URL(v.getAttribute('data-src'), window.location.href).href;
+      var p = v.play(); if (p && p.catch) p.catch(function () {});
+    }, { threshold: 0.5 });
+    io.observe(v);
+  });
+
   if (hasST) window.addEventListener('load', function () { window.ScrollTrigger.refresh(); });
 })();
+
