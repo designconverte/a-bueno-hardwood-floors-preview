@@ -1,5 +1,4 @@
 <!doctype html>
-
 <html lang="en" class="no-js">
 <head>
 <meta charset="utf-8">
@@ -59,6 +58,7 @@
   <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="14" r="4"/><path d="m11 11 8.5-8.5M16 6l2.5 2.5M14 8l2 2"/></symbol>
   <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9Z"/><circle cx="8.5" cy="8.5" r="1.5"/></symbol>
   <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.5s6 6.4 6 10.5a6 6 0 0 1-12 0c0-4.1 6-10.5 6-10.5Z"/><path d="M9 14.5a3 3 0 0 0 3 3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
   <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.2 2.8 2.8L16.2 9.6"/></symbol>
@@ -78,12 +78,26 @@
 
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="hdr hdr--lp" data-hdr>
+<header class="hdr" data-hdr>
   <div class="hdr__in">
-    <span class="hdr__logo"><img src="/a-bueno-hardwood-floors-preview/assets/img/brand/logo-white.svg" width="1982" height="415" alt="A Bueno Hardwood Floors"></span>
+    <a class="hdr__logo" href="/a-bueno-hardwood-floors-preview/" aria-label="A Bueno Hardwood Floors, home"><img src="/a-bueno-hardwood-floors-preview/assets/img/brand/logo-white.svg" width="1982" height="415" alt=""></a>
+    <nav class="hdr__nav" aria-label="Main">
+      <ul>
+        <li class="hdr__drop"><a href="/a-bueno-hardwood-floors-preview/#services" aria-haspopup="true">Services<svg class="ic" aria-hidden="true"><use href="#i-chev"></use></svg></a>
+          <ul class="hdr__sub">
+            <li><a href="/a-bueno-hardwood-floors-preview/hardwood-floor-refinishing/" data-cta-location="header-menu">Hardwood floor refinishing</a></li>
+            <li><a href="/a-bueno-hardwood-floors-preview/#services" data-cta-location="header-menu">All services</a></li>
+          </ul>
+        </li>
+        <li><a href="/a-bueno-hardwood-floors-preview/#work" data-here>Our work</a></li>
+        <li><a href="/a-bueno-hardwood-floors-preview/#reviews" data-here>Reviews</a></li>
+        <li><a href="/a-bueno-hardwood-floors-preview/#areas" data-here>Areas</a></li>
+      </ul>
+    </nav>
     <div class="hdr__act">
       <a class="hdr__tel" href="tel:+14759991442" data-cta-location="header"><svg class="ic" aria-hidden="true"><use href="#i-phone"></use></svg><span>(475) 999-1442</span></a>
-      <a class="btn btn--primary btn--sm hdr__cta" href="#estimate" data-cta="header-estimate" data-cta-location="header" data-go-estimate>Get my free estimate</a>
+      <a class="btn btn--primary btn--sm hdr__cta" href="/a-bueno-hardwood-floors-preview/#estimate" data-cta="header-estimate" data-cta-location="header" data-go-estimate>Get my free estimate</a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-menu" aria-label="Open menu" data-menu-toggle><span class="menu-btn__bars" aria-hidden="true"><i></i><i></i></span></button>
     </div>
   </div>
 </header>
@@ -126,11 +140,11 @@
   </div>
 
   <ol class="coats" data-cs-stepper aria-label="Progress">
-    <li data-cs-stepper-item="1" aria-current="step"><span class="sr-only">Step 1, first coat</span></li><li class="coats__rail" data-cs-rail="1" aria-hidden="true"></li>
-    <li data-cs-stepper-item="2"><span class="sr-only">Step 2, second coat</span></li><li class="coats__rail" data-cs-rail="2" aria-hidden="true"></li>
-    <li data-cs-stepper-item="3"><span class="sr-only">Step 3, final coat</span></li>
+    <li data-cs-stepper-item="1" aria-current="step"><span class="sr-only">Step 1 of 3</span></li><li class="coats__rail" data-cs-rail="1" aria-hidden="true"></li>
+    <li data-cs-stepper-item="2"><span class="sr-only">Step 2 of 3</span></li><li class="coats__rail" data-cs-rail="2" aria-hidden="true"></li>
+    <li data-cs-stepper-item="3"><span class="sr-only">Step 3 of 3</span></li>
   </ol>
-  <p class="qform__count" aria-hidden="true">Step <span data-step-now>1</span> of 3 · <span data-coat-now>first coat</span></p>
+  <p class="qform__count" aria-hidden="true">Step <span data-step-now>1</span> of 3</p>
   <p class="sr-only" data-cs-live aria-live="polite"></p>
   <div class="cs-hp" aria-hidden="true"><label for="hp-hero">Company website</label><input id="hp-hero" name="company_website" type="text" tabindex="-1" autocomplete="off"></div>
   <p class="qform__gc" data-gc-badge hidden><span>General contractor request</span><button type="button" data-gc-off>Not a contractor? <u>Switch back</u></button></p>
@@ -668,11 +682,11 @@
   <h3 class="sr-only" id="qf-title-final">Your free estimate</h3>
 
   <ol class="coats" data-cs-stepper aria-label="Progress">
-    <li data-cs-stepper-item="1" aria-current="step"><span class="sr-only">Step 1, first coat</span></li><li class="coats__rail" data-cs-rail="1" aria-hidden="true"></li>
-    <li data-cs-stepper-item="2"><span class="sr-only">Step 2, second coat</span></li><li class="coats__rail" data-cs-rail="2" aria-hidden="true"></li>
-    <li data-cs-stepper-item="3"><span class="sr-only">Step 3, final coat</span></li>
+    <li data-cs-stepper-item="1" aria-current="step"><span class="sr-only">Step 1 of 3</span></li><li class="coats__rail" data-cs-rail="1" aria-hidden="true"></li>
+    <li data-cs-stepper-item="2"><span class="sr-only">Step 2 of 3</span></li><li class="coats__rail" data-cs-rail="2" aria-hidden="true"></li>
+    <li data-cs-stepper-item="3"><span class="sr-only">Step 3 of 3</span></li>
   </ol>
-  <p class="qform__count" aria-hidden="true">Step <span data-step-now>1</span> of 3 · <span data-coat-now>first coat</span></p>
+  <p class="qform__count" aria-hidden="true">Step <span data-step-now>1</span> of 3</p>
   <p class="sr-only" data-cs-live aria-live="polite"></p>
   <div class="cs-hp" aria-hidden="true"><label for="hp-final">Company website</label><input id="hp-final" name="company_website" type="text" tabindex="-1" autocomplete="off"></div>
   <p class="qform__gc" data-gc-badge hidden><span>General contractor request</span><button type="button" data-gc-off>Not a contractor? <u>Switch back</u></button></p>
@@ -875,6 +889,7 @@
         <p class="ftr__h">Explore</p>
         <ul>
           <li><a href="/a-bueno-hardwood-floors-preview/#services">Services</a></li>
+          <li><a href="/a-bueno-hardwood-floors-preview/hardwood-floor-refinishing/">Hardwood floor refinishing</a></li>
           <li><a href="/a-bueno-hardwood-floors-preview/#areas">Areas</a></li>
           <li><a href="/a-bueno-hardwood-floors-preview/?audience=gc#estimate" data-gc-link data-cta="footer-gc" data-cta-location="footer">General contractors</a></li>
         </ul>
@@ -894,6 +909,33 @@
     </div>
   </div>
 </footer>
+
+<div class="smenu" id="site-menu" role="dialog" aria-modal="true" aria-label="Menu" data-menu hidden>
+  <div class="smenu__top">
+    <img src="/a-bueno-hardwood-floors-preview/assets/img/brand/logo-white.svg" width="1982" height="415" alt="A Bueno Hardwood Floors">
+    <button class="smenu__close" type="button" aria-label="Close menu" data-menu-close><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
+  </div>
+  <nav class="smenu__nav" aria-label="Mobile">
+    <ul>
+      <li><a href="/a-bueno-hardwood-floors-preview/#work" data-menu-link data-here><span aria-hidden="true">01</span>Our work</a></li>
+      <li><a href="/a-bueno-hardwood-floors-preview/#process" data-menu-link data-here><span aria-hidden="true">02</span>How Alex works</a></li>
+      <li><a href="/a-bueno-hardwood-floors-preview/#services" data-menu-link><span aria-hidden="true">03</span>Services</a>
+        <ul class="smenu__subs">
+          <li><a href="/a-bueno-hardwood-floors-preview/hardwood-floor-refinishing/" data-menu-link data-cta-location="menu">Hardwood floor refinishing</a></li>
+        </ul>
+      </li>
+      <li><a href="/a-bueno-hardwood-floors-preview/#reviews" data-menu-link data-here><span aria-hidden="true">04</span>Reviews</a></li>
+      <li><a href="/a-bueno-hardwood-floors-preview/#areas" data-menu-link data-here><span aria-hidden="true">05</span>Areas</a></li>
+    </ul>
+  </nav>
+  <div class="smenu__foot">
+    <a class="btn btn--primary btn--block" href="/a-bueno-hardwood-floors-preview/#estimate" data-cta="menu-estimate" data-cta-location="menu" data-go-estimate data-menu-link>Get my free estimate <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+    <div class="smenu__talk">
+      <a href="tel:+14759991442" data-cta-location="menu"><svg class="ic" aria-hidden="true"><use href="#i-phone"></use></svg>Call</a>
+      <a href="sms:+14759991442?body=Hi%20Alex%2C%20I&#39;d%20like%20a%20free%20estimate%20for%20my%20floors." data-cta-location="menu"><svg class="ic" aria-hidden="true"><use href="#i-text"></use></svg>Text</a>
+    </div>
+  </div>
+</div>
 
 <nav class="mbar" aria-label="Quick contact" data-mbar>
   <a class="mbar__btn" href="tel:+14759991442" data-float data-float-type="call" data-cta-location="mobile-bar" aria-label="Call (475) 999-1442"><svg class="ic" aria-hidden="true"><use href="#i-phone"></use></svg><span>Call</span></a>

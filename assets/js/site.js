@@ -60,8 +60,9 @@
   function onScrollHeader() {
     if (!hdr) return;
     var y = window.scrollY;
-    var stageBox = $('.hero__stage');
-    var limit = !hero ? -1 : isDesktop() ? 40 : Math.max(20, (stageBox ? stageBox.offsetTop : 0) - 40);
+    // no celular o H1 fica ACIMA do palco: com o header transparente até o palco, o título passava por baixo do logo
+    // (e o pulo para o form para em palco − 70). Sólido assim que a página sai do topo, nos dois tamanhos.
+    var limit = !hero ? -1 : isDesktop() ? 40 : 8;
     hdr.classList.toggle('is-solid', y > limit);
     var menuOpen = doc.classList.contains('menu-open');
     // capítulos presos no celular (obras, "why people call"): o header fica, senão sobra uma faixa vazia em cima
@@ -72,6 +73,19 @@
   }
   window.addEventListener('scroll', onScrollHeader, { passive: true });
   onScrollHeader();
+
+  /* menu igual em todas as páginas: "Our work / Reviews / Areas" (data-here) rolam dentro da página quando ela tem a seção
+     (as páginas de serviço têm #work, #process, #reviews, #areas); sem a seção, continuam indo para a da home.
+     A página atual fica marcada no "Services ▾", no menu do celular e no rodapé. */
+  $$('a[data-here]').forEach(function (a) {
+    var h = a.getAttribute('href') || '', id = h.slice(h.indexOf('#'));
+    if (id.length > 1 && $(id)) a.setAttribute('href', id);
+  });
+  var curPath = location.pathname.replace(/index\.html$/, '');
+  $$('.hdr__sub a, .smenu__subs a, .ftr a').forEach(function (a) {
+    var h = a.getAttribute('href') || '';
+    if (h.indexOf('#') === -1 && h.length > 1 && curPath.slice(-h.length) === h) a.setAttribute('aria-current', 'page');
+  });
 
   /* ── wood swatches (tiles, samples, the proof plank) ── */
   function paintWood() { if (window.ABWood) window.ABWood.paintAll(); }
@@ -110,7 +124,6 @@
   }
 
   /* ── forms ── */
-  var COAT = { 1: 'first coat', 2: 'second coat', 3: 'final coat' };
   var NAMES = { 'hardwood-floor-refinishing': 'Refinish my hardwood', 'lvp-flooring-installation': 'Install LVP', 'hardwood-floor-installation': 'Install hardwood' };
   var heroForm = $('#quote-hero');
   var finalForm = $('#quote-final');
@@ -128,7 +141,7 @@
     var details = $('[data-details]', form);
     var sumBox = $('[data-request-summary]', form), sumText = $('[data-request-summary-text]', form), face = $('[data-ticket-face]', form);
     var stepEls = $$('[data-cs-step]', form);
-    var nowEl = $('[data-step-now]', form), coatEl = $('[data-coat-now]', form);
+    var nowEl = $('[data-step-now]', form);
 
     function syncService() {
       var svc = svcOf(form), refinish = !svc || svc === 'hardwood-floor-refinishing';
@@ -201,13 +214,12 @@
       if (back) back.click();
       setTimeout(function () { var b2 = $$('[data-cs-step="2"] [data-cs-back]', form)[0]; if (b2) b2.click(); }, 30);
     });
-    // the step line under the coats: "Step 2 of 3 · second coat"
+    // the step line under the bar: "Step 2 of 3"
     var sync = function () {
       var vis = stepEls.filter(function (s) { return !s.hidden; })[0];
       if (!vis) return;
       var k = vis.getAttribute('data-cs-step');
       if (nowEl && /^\d$/.test(k)) nowEl.textContent = k;
-      if (coatEl && COAT[k]) coatEl.textContent = COAT[k];
       form.classList.toggle('is-done', k === 'done');
       compose();
     };

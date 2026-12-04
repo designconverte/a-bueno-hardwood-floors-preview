@@ -58,6 +58,7 @@
   <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="14" r="4"/><path d="m11 11 8.5-8.5M16 6l2.5 2.5M14 8l2 2"/></symbol>
   <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9Z"/><circle cx="8.5" cy="8.5" r="1.5"/></symbol>
   <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.5s6 6.4 6 10.5a6 6 0 0 1-12 0c0-4.1 6-10.5 6-10.5Z"/><path d="M9 14.5a3 3 0 0 0 3 3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
   <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.2 2.8 2.8L16.2 9.6"/></symbol>
@@ -82,10 +83,15 @@
     <a class="hdr__logo" href="/a-bueno-hardwood-floors-preview/" aria-label="A Bueno Hardwood Floors, home"><img src="/a-bueno-hardwood-floors-preview/assets/img/brand/logo-white.svg" width="1982" height="415" alt=""></a>
     <nav class="hdr__nav" aria-label="Main">
       <ul>
-        <li><a href="/a-bueno-hardwood-floors-preview/#services">Services</a></li>
-        <li><a href="/a-bueno-hardwood-floors-preview/#work">Our work</a></li>
-        <li><a href="/a-bueno-hardwood-floors-preview/#reviews">Reviews</a></li>
-        <li><a href="/a-bueno-hardwood-floors-preview/#areas">Areas</a></li>
+        <li class="hdr__drop"><a href="/a-bueno-hardwood-floors-preview/#services" aria-haspopup="true">Services<svg class="ic" aria-hidden="true"><use href="#i-chev"></use></svg></a>
+          <ul class="hdr__sub">
+            <li><a href="/a-bueno-hardwood-floors-preview/hardwood-floor-refinishing/" data-cta-location="header-menu">Hardwood floor refinishing</a></li>
+            <li><a href="/a-bueno-hardwood-floors-preview/#services" data-cta-location="header-menu">All services</a></li>
+          </ul>
+        </li>
+        <li><a href="/a-bueno-hardwood-floors-preview/#work" data-here>Our work</a></li>
+        <li><a href="/a-bueno-hardwood-floors-preview/#reviews" data-here>Reviews</a></li>
+        <li><a href="/a-bueno-hardwood-floors-preview/#areas" data-here>Areas</a></li>
       </ul>
     </nav>
     <div class="hdr__act">
@@ -150,6 +156,7 @@
         <p class="ftr__h">Explore</p>
         <ul>
           <li><a href="/a-bueno-hardwood-floors-preview/#services">Services</a></li>
+          <li><a href="/a-bueno-hardwood-floors-preview/hardwood-floor-refinishing/">Hardwood floor refinishing</a></li>
           <li><a href="/a-bueno-hardwood-floors-preview/#areas">Areas</a></li>
           <li><a href="/a-bueno-hardwood-floors-preview/?audience=gc#estimate" data-gc-link data-cta="footer-gc" data-cta-location="footer">General contractors</a></li>
         </ul>
@@ -177,11 +184,15 @@
   </div>
   <nav class="smenu__nav" aria-label="Mobile">
     <ul>
-      <li><a href="/a-bueno-hardwood-floors-preview/#work" data-menu-link><span aria-hidden="true">01</span>Our work</a></li>
-      <li><a href="/a-bueno-hardwood-floors-preview/#process" data-menu-link><span aria-hidden="true">02</span>How Alex works</a></li>
-      <li><a href="/a-bueno-hardwood-floors-preview/#services" data-menu-link><span aria-hidden="true">03</span>Services</a></li>
-      <li><a href="/a-bueno-hardwood-floors-preview/#reviews" data-menu-link><span aria-hidden="true">04</span>Reviews</a></li>
-      <li><a href="/a-bueno-hardwood-floors-preview/#areas" data-menu-link><span aria-hidden="true">05</span>Areas</a></li>
+      <li><a href="/a-bueno-hardwood-floors-preview/#work" data-menu-link data-here><span aria-hidden="true">01</span>Our work</a></li>
+      <li><a href="/a-bueno-hardwood-floors-preview/#process" data-menu-link data-here><span aria-hidden="true">02</span>How Alex works</a></li>
+      <li><a href="/a-bueno-hardwood-floors-preview/#services" data-menu-link><span aria-hidden="true">03</span>Services</a>
+        <ul class="smenu__subs">
+          <li><a href="/a-bueno-hardwood-floors-preview/hardwood-floor-refinishing/" data-menu-link data-cta-location="menu">Hardwood floor refinishing</a></li>
+        </ul>
+      </li>
+      <li><a href="/a-bueno-hardwood-floors-preview/#reviews" data-menu-link data-here><span aria-hidden="true">04</span>Reviews</a></li>
+      <li><a href="/a-bueno-hardwood-floors-preview/#areas" data-menu-link data-here><span aria-hidden="true">05</span>Areas</a></li>
     </ul>
   </nav>
   <div class="smenu__foot">
