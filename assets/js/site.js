@@ -247,9 +247,24 @@
   if (/[?&]audience=gc\b/.test(window.location.search) && heroForm) setAudience(heroForm, true);
 
   /* ── the stage and step 1 are the same answer ── */
+  // páginas de serviço: trocar de serviço no passo 1 é aceito (o palco mostra o escolhido) e confirmado em texto logo
+  // abaixo dos tiles (no celular o palco pode estar fora da tela); a troca vai para o tracking como cta_click
+  var SVC_NAME = { 'hardwood-floor-refinishing': 'Hardwood floor refinishing', 'lvp-flooring-installation': 'LVP installation', 'hardwood-floor-installation': 'Hardwood installation' };
+  var stageOnly = (function () { var st = $('[data-stage-only]'); var k = st && st.getAttribute('data-stage-only'); return k === 'refinish' ? 'hardwood-floor-refinishing' : k === 'lvp' ? 'lvp-flooring-installation' : k === 'hardwood' ? 'hardwood-floor-installation' : ''; })();
+  function tileNote(svc) {
+    if (!stageOnly || !heroForm) return;
+    var n = $('[data-tile-note]', heroForm);
+    if (n) {
+      var off = svc !== stageOnly && SVC_NAME[svc];
+      n.hidden = !off;
+      n.textContent = off ? 'Got it: ' + SVC_NAME[svc] + '. The preview shows it now.' : '';
+    }
+    if (window.csTrack && svc !== stageOnly) window.csTrack.event('cta_click', { cta_id: 'service_switch_' + svc, location: 'hero_form_on_' + stageOnly });
+  }
   if (heroForm) {
     heroForm.addEventListener('change', function (e) {
       if (e.target && e.target.name === 'service' && !e.target.__fromStage && window.ABStage) window.ABStage.run(e.target.value);
+      if (e.target && e.target.name === 'service') tileNote(e.target.value);
       if (e.target && e.target.__fromStage) e.target.__fromStage = false;
       syncFinal();
     });
@@ -291,8 +306,12 @@
       if (o.reason) setRadio(heroForm, 'reason', o.reason);
       if (o.stairs) setRadio(heroForm, 'stairs', 'Yes');
       if (o.zip) { var z = heroForm.querySelector('[name="zip"]'); if (z) { z.value = o.zip; z.dispatchEvent(new Event('input', { bubbles: true })); } }
-      // o cômodo escolhido num cartão (página de LVP: "Room: kitchen") vai para a nota do passo 2, só se ela estiver vazia
-      if (o.note) { var nt = heroForm.querySelector('[name="notes"]'); if (nt && !nt.value) { nt.value = o.note; nt.dispatchEvent(new Event('input', { bubbles: true })); } }
+      // o que o cartão escolheu (LVP: "Room: kitchen"; hardwood: "Type: solid hardwood") vai para a nota do passo 2,
+      // só se ela estiver vazia ou ainda for a nota de outro cartão (o texto do visitante nunca é trocado)
+      if (o.note) {
+        var nt = heroForm.querySelector('[name="notes"]');
+        if (nt && (!nt.value || nt.value === nt.__cardNote)) { nt.value = o.note; nt.__cardNote = o.note; nt.dispatchEvent(new Event('input', { bubbles: true })); }
+      }
       var focusEl = onStep1 ? (o.zip ? (heroForm.querySelector('[name="service"]:checked') ? $('[data-cs-step="1"] [data-cs-next]', heroForm) : heroForm.querySelector('[name="service"]')) : heroForm.querySelector('[name="zip"]')) : null;
       if (focusEl) focusEl.focus({ preventScroll: true });
     }, wait);
@@ -813,6 +832,20 @@
     $$('[data-plan] .plan__floor').forEach(function (fl) {
       gsap.fromTo(fl, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 1.4, ease: 'steps(9)',
         scrollTrigger: { trigger: fl, start: 'top 82%', once: true } });
+    });
+  }
+
+  /* ── hardwood install · a tábua vista de ponta: o corte atravessa a ponta da tábua (da esquerda para a direita) quando
+     ela chega à tela; a tira real de refinishing entra foto por foto (gasto → lixado → refeito). Desenho = Illustration.
+     Reduced motion / sem JS: tudo já à vista. ── */
+  if (hasST && !reduce) {
+    $$('[data-xb] .xb__cutr').forEach(function (r) {
+      gsap.fromTo(r, { attr: { width: 0 } }, { attr: { width: 224 }, duration: 1.3, ease: 'power2.inOut',
+        scrollTrigger: { trigger: r.closest('[data-xb]'), start: 'top 82%', once: true } });
+    });
+    $$('[data-later]').forEach(function (strip) {
+      gsap.fromTo($$('.later__fr', strip), { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.9, ease: 'power2.inOut', stagger: 0.4,
+        scrollTrigger: { trigger: strip, start: 'top 80%', once: true } });
     });
   }
 

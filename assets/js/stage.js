@@ -3,7 +3,8 @@
    every pass runs along the boards, the way a drum sander does:
      - drag on the floor: the lane under the pointer is sanded to bare wood;
      - run('hardwood-floor-refinishing'): sands the rest, stains lane by lane, then three coats back out of the room;
-     - data-stage-only="lvp" (the LVP page): the worn floor first, then the new plank; dragging lays the planks;
+     - data-stage-only="lvp" | "hardwood" (the install pages): the worn floor first, then the new floor; dragging
+       lays the planks under the finger;
      - run('lvp-flooring-installation' | 'hardwood-floor-installation'): the new floor goes in plank by plank, from the
        far wall to the door. The new floor is an AI edit of this same room, realigned to the frame (tools/build-photos.py
        --only stage-ai); only the floor is replaced, so walls, trim and stairs stay real. Always labeled "Visualization".
@@ -374,9 +375,17 @@
   Object.keys(CAP).forEach(function (k) { var v = root.getAttribute('data-capsrc-' + k); if (v) CAP[k] = [CAP[k][0], v]; });
   // data-stage-only="refinish" (LPs de refinishing): o palco só faz o serviço da página, sem piso novo por cima
   var onlyRefinish = root.getAttribute('data-stage-only') === 'refinish';
-  // data-stage-only="lvp" (página de LVP): abre no piso real gasto e assenta o LVP (Visualization); arrastar pelo piso
-  // assenta as pranchas sob o dedo, soltar termina. Nunca lixa e nunca marca "Refinish" no form (sem stage:sand).
-  var onlyLvp = root.getAttribute('data-stage-only') === 'lvp';
+  // data-stage-only="lvp" | "hardwood" (páginas de instalação): abre no piso real gasto e assenta o piso novo
+  // (Visualization); arrastar pelo piso assenta as tábuas sob o dedo, soltar termina. Nunca lixa e nunca marca
+  // "Refinish" no form (sem stage:sand). O rótulo do botão vem do HTML ("Lay the planks" / "Lay the boards").
+  var onlyNew = root.getAttribute('data-stage-only');
+  if (onlyNew !== 'lvp' && onlyNew !== 'hardwood') onlyNew = '';
+  var NEW_SVC = onlyNew === 'lvp' ? 'lvp-flooring-installation' : 'hardwood-floor-installation';
+  var layLabel = (runLbl && runLbl.textContent) || 'Lay the floor';
+  // o serviço escolhido no form manda no palco em TODA página (2026-12-08: o clique em outro tile não pode parecer morto);
+  // a página só define o padrão. pick = 'refinish' | 'lvp' | 'hardwood'
+  var pick = onlyNew || 'refinish';
+  function layKind() { return pick === 'lvp' || pick === 'hardwood' ? pick : onlyNew; }
   var capNow = '';
   function caption(k) {
     if (k === capNow) return; capNow = k;
@@ -443,40 +452,40 @@
         if (my !== job) return false;
         layT += dt / 1000;
         if (layT < stop) return true;
-        if (onlyLvp) { root.classList.add('is-done'); showHint(); }
+        if (onlyNew) { root.classList.add('is-done'); showHint(); }
         return false;
       });
     });
   }
 
-  /* LVP page: the real worn floor first, then the new plank goes in (once on load; "Start over" comes back here) */
-  function lvpIntro(full) {
+  /* install pages: the real worn floor first, then the new floor goes in (once on load; "Start over" comes back here) */
+  function newIntro(full) {
     var my = ++job;
     clearAll(); mode = 'refinish';
     root.classList.remove('is-done');
     hideHint();
     caption('worn');
-    setBtn('Lay the planks', false);
-    return Promise.all([load('worn'), load('lvp')]).then(function () {
+    setBtn(layLabel, false);
+    return Promise.all([load('worn'), load(onlyNew)]).then(function () {
       if (my !== job) return;
       kick();
-      if (reduce) { if (full) install('lvp'); return; }
+      if (reduce) { if (full) install(onlyNew); return; }
       if (!full) return;
-      return wait(700).then(function () { if (my === job && !touched) install('lvp'); });
+      return wait(700).then(function () { if (my === job && !touched) install(onlyNew); });
     });
   }
-  var lvpDrag = null;
+  var layDrag = null;
   // while the finger is down: time runs, but only up to the planks the drag has released (each one still settles)
-  function lvpTick() {
+  function layTick() {
     var my = job;
     task(function (dt) {
       if (my !== job) return false;
       var lim = Math.min(layEnd() + 1.2, layCap + LAY + 0.05);
       if (layT < lim) layT = Math.min(lim, layT + dt / 1000);
-      return !!lvpDrag || layT < lim;
+      return !!layDrag || layT < lim;
     });
   }
-  function lvpFinish() {
+  function layFinish() {
     var my = ++job, stop = layEnd() + 1.2;
     layCap = Infinity;
     if (reduce) layT = 99;
@@ -518,7 +527,6 @@
   }
 
   function preloadNew() {
-    if (onlyRefinish) return;
     var go = function () { load('lvp'); load('hardwood'); };
     if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 3000 }); else setTimeout(go, 1500);
   }
@@ -545,16 +553,17 @@
     if (e.button > 0 || e.target.closest('button')) return;
     var at = laneAt(e);
     if (!at) return;
-    if (onlyLvp) {
+    if (onlyNew && pick !== 'refinish') {
+      var lk = layKind();
       touched = true; hideHint();
-      if (mode !== 'lvp' || layT >= layEnd()) {             // a fresh floor goes in under the finger
-        ++job; clearAll(); mode = 'lvp'; planks = buildPlanks('lvp'); caption('lvp'); setBtn('Start over', false);
+      if (mode !== lk || layT >= layEnd()) {                // a fresh floor goes in under the finger
+        ++job; clearAll(); mode = lk; planks = buildPlanks(lk); caption(lk); setBtn('Start over', false);
         root.classList.remove('is-done');
         layCap = 0;
       } else { ++job; layCap = layT; }                     // the visitor takes over the running lay
-      load('lvp');
-      lvpDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
-      lvpTick();
+      load(lk);
+      layDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      layTick();
       root.classList.add('is-sanding');
       if (e.pointerType === 'mouse') root.setPointerCapture(e.pointerId);
       kick();
@@ -575,9 +584,9 @@
     kick();
   });
   root.addEventListener('pointermove', function (e) {
-    if (lvpDrag && e.pointerId === lvpDrag.id) {
-      var d = Math.hypot(e.clientX - lvpDrag.x, e.clientY - lvpDrag.y);
-      lvpDrag.x = e.clientX; lvpDrag.y = e.clientY;
+    if (layDrag && e.pointerId === layDrag.id) {
+      var d = Math.hypot(e.clientX - layDrag.x, e.clientY - layDrag.y);
+      layDrag.x = e.clientX; layDrag.y = e.clientY;
       layCap = Math.min(layEnd(), layCap + (d / Math.max(240, cv.clientWidth)) * 1.6);
       kick();
       return;
@@ -593,9 +602,9 @@
     kick();
   });
   function up(e) {
-    if (lvpDrag && (!e || e.pointerId === lvpDrag.id)) {   // let go: the rest of the floor goes in
-      lvpDrag = null; root.classList.remove('is-sanding');
-      lvpFinish();
+    if (layDrag && (!e || e.pointerId === layDrag.id)) {   // let go: the rest of the floor goes in
+      layDrag = null; root.classList.remove('is-sanding');
+      layFinish();
       return;
     }
     if (!down || (e && e.pointerId !== down.id)) return;
@@ -610,7 +619,7 @@
 
   if (runBtn) runBtn.addEventListener('click', function () {
     touched = true;
-    if (onlyLvp) { if (mode === 'lvp') lvpIntro(false); else install('lvp'); return; }
+    if (onlyNew && pick !== 'refinish') { var k = layKind(); if (k === onlyNew && mode === onlyNew) newIntro(false); else install(k); return; }
     if (root.classList.contains('is-done') || mode !== 'refinish') { touched = true; intro(false); return; }
     root.dispatchEvent(new CustomEvent('stage:sand', { bubbles: true }));
     finishRefinish();
@@ -627,9 +636,9 @@
   root.classList.add('is-ready');
 
   /* ── start ── */
-  if (onlyLvp) {
+  if (onlyNew) {
     // the stage starts after the page has painted its text (never competes with the LCP)
-    var goL = function () { lvpIntro(true); };
+    var goL = function () { newIntro(true); };
     if (document.readyState === 'complete') setTimeout(goL, 60);
     else window.addEventListener('load', function () { setTimeout(goL, 60); }, { once: true });
   } else if (reduce) {
@@ -646,8 +655,8 @@
   window.ABStage = {
     run: function (service) {
       touched = true;
-      if (onlyRefinish && service !== 'hardwood-floor-refinishing') return;
-      if (onlyLvp) { if (service === 'lvp-flooring-installation' && mode !== 'lvp') install('lvp'); return; }
+      pick = service === 'lvp-flooring-installation' ? 'lvp' : service === 'hardwood-floor-installation' ? 'hardwood' : 'refinish';
+      if (onlyNew && service === NEW_SVC) { if (mode !== onlyNew) install(onlyNew); return; }
       if (service === 'lvp-flooring-installation') install('lvp');
       else if (service === 'hardwood-floor-installation') install('hardwood');
       else finishRefinish();
