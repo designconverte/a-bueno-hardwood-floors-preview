@@ -3,6 +3,7 @@
    every pass runs along the boards, the way a drum sander does:
      - drag on the floor: the lane under the pointer is sanded to bare wood;
      - run('hardwood-floor-refinishing'): sands the rest, stains lane by lane, then three coats back out of the room;
+     - data-stage-only="lvp" (the LVP page): the worn floor first, then the new plank; dragging lays the planks;
      - run('lvp-flooring-installation' | 'hardwood-floor-installation'): the new floor goes in plank by plank, from the
        far wall to the door. The new floor is an AI edit of this same room, realigned to the frame (tools/build-photos.py
        --only stage-ai); only the floor is replaced, so walls, trim and stairs stay real. Always labeled "Visualization".
@@ -58,6 +59,7 @@
   var settle = 0;        // walls of the finished photo (0..1)
   var mode = 'refinish'; // 'refinish' | 'lvp' | 'hardwood'
   var planks = [], layT = 0;
+  var layCap = Infinity; // LVP page, while dragging: only the planks the visitor has "released" go in
   var pass = null;       // {lane, u, kind}
   var dust = [];
   // lanes from the far side of the room to the door: order by the lane's height in the photo
@@ -238,7 +240,7 @@
   function drawPlanks() {
     var kind = mode;
     if (!ok(kind)) return;
-    if (layT >= layEnd()) { photo(kind); drawGloss(); return; }  // all down: the photo itself, no plank edges at all
+    if (layT >= layEnd() && layCap >= layEnd()) { photo(kind); drawGloss(); return; }  // all down: the photo itself, no plank edges at all
     var key = kind + ':' + cv.width + 'x' + cv.height;
     if (!laid || laidKey !== key) {
       laid = laid || document.createElement('canvas');
@@ -249,11 +251,12 @@
     var lg = laid.getContext('2d');
     lg.setTransform(DPR, 0, 0, DPR, 0, 0);
     planks.forEach(function (p) {
+      if (p.t0 > layCap) return;
       if (!p.laid && layT - p.t0 >= LAY) { paintPlank(lg, plankShape(p, 0, true), 0, 0); p.laid = true; }
     });
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(laid, 0, 0); ctx.restore();
     planks.forEach(function (p) {
-      if (p.laid) return;
+      if (p.laid || p.t0 > layCap) return;
       var t = (layT - p.t0) / LAY;
       if (t <= 0) return;
       var e = 1 - Math.pow(1 - Math.min(1, t), 3);
@@ -273,7 +276,7 @@
     });
     if (kind === 'lvp') planks.forEach(function (p) {                   // the click: a bright seam for a moment
       var since = layT - p.t0 - LAY;
-      if (since < 0 || since > 0.2) return;
+      if (since < 0 || since > 0.2 || p.t0 > layCap) return;
       var q = plankShape(p, 0);
       ctx.save(); ctx.globalAlpha = (1 - since / 0.2) * 0.8; ctx.strokeStyle = '#FFE2BF'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(q.a[0], q.a[1]); ctx.lineTo(q.d[0], q.d[1]); ctx.stroke(); ctx.restore();
@@ -367,8 +370,13 @@
   };
   // a página pode trocar o texto de um estado (data-cap-c1="…"): as LPs não citam número de demãos
   Object.keys(CAP).forEach(function (k) { var v = root.getAttribute('data-cap-' + k); if (v) CAP[k] = [v, CAP[k][1]]; });
+  // e a 2ª linha (data-capsrc-worn="…"): na página de LVP o piso gasto é "real room", não "one job"
+  Object.keys(CAP).forEach(function (k) { var v = root.getAttribute('data-capsrc-' + k); if (v) CAP[k] = [CAP[k][0], v]; });
   // data-stage-only="refinish" (LPs de refinishing): o palco só faz o serviço da página, sem piso novo por cima
   var onlyRefinish = root.getAttribute('data-stage-only') === 'refinish';
+  // data-stage-only="lvp" (página de LVP): abre no piso real gasto e assenta o LVP (Visualization); arrastar pelo piso
+  // assenta as pranchas sob o dedo, soltar termina. Nunca lixa e nunca marca "Refinish" no form (sem stage:sand).
+  var onlyLvp = root.getAttribute('data-stage-only') === 'lvp';
   var capNow = '';
   function caption(k) {
     if (k === capNow) return; capNow = k;
@@ -386,7 +394,7 @@
   /* ── the sequences ── */
   var job = 0; // a new choice cancels the running sequence
   function coverage(grid) { var n = 0; for (var i = 0; i < grid.length; i++) n += grid[i]; return n / grid.length; }
-  function clearAll() { sand.fill(0); stain.fill(0); coat = 0; front = -1; settle = 0; pass = null; tasks.length = 0; planks = []; layT = 0; laidKey = ''; }
+  function clearAll() { sand.fill(0); stain.fill(0); coat = 0; front = -1; settle = 0; pass = null; tasks.length = 0; planks = []; layT = 0; layCap = Infinity; laidKey = ''; }
 
   function finishRefinish() {
     var my = ++job;
@@ -431,8 +439,48 @@
       if (my !== job) return;
       if (reduce) { layT = 99; kick(); return; }
       var stop = layEnd() + 1.2;
-      task(function (dt) { if (my !== job) return false; layT += dt / 1000; return layT < stop; });
+      task(function (dt) {
+        if (my !== job) return false;
+        layT += dt / 1000;
+        if (layT < stop) return true;
+        if (onlyLvp) { root.classList.add('is-done'); showHint(); }
+        return false;
+      });
     });
+  }
+
+  /* LVP page: the real worn floor first, then the new plank goes in (once on load; "Start over" comes back here) */
+  function lvpIntro(full) {
+    var my = ++job;
+    clearAll(); mode = 'refinish';
+    root.classList.remove('is-done');
+    hideHint();
+    caption('worn');
+    setBtn('Lay the planks', false);
+    return Promise.all([load('worn'), load('lvp')]).then(function () {
+      if (my !== job) return;
+      kick();
+      if (reduce) { if (full) install('lvp'); return; }
+      if (!full) return;
+      return wait(700).then(function () { if (my === job && !touched) install('lvp'); });
+    });
+  }
+  var lvpDrag = null;
+  // while the finger is down: time runs, but only up to the planks the drag has released (each one still settles)
+  function lvpTick() {
+    var my = job;
+    task(function (dt) {
+      if (my !== job) return false;
+      var lim = Math.min(layEnd() + 1.2, layCap + LAY + 0.05);
+      if (layT < lim) layT = Math.min(lim, layT + dt / 1000);
+      return !!lvpDrag || layT < lim;
+    });
+  }
+  function lvpFinish() {
+    var my = ++job, stop = layEnd() + 1.2;
+    layCap = Infinity;
+    if (reduce) layT = 99;
+    task(function (dt) { if (my !== job) return false; layT += dt / 1000; if (layT < stop) return true; root.classList.add('is-done'); return false; });
   }
 
   // on load: the whole job once (under 5 s), then the floor is the visitor's to sand
@@ -497,6 +545,21 @@
     if (e.button > 0 || e.target.closest('button')) return;
     var at = laneAt(e);
     if (!at) return;
+    if (onlyLvp) {
+      touched = true; hideHint();
+      if (mode !== 'lvp' || layT >= layEnd()) {             // a fresh floor goes in under the finger
+        ++job; clearAll(); mode = 'lvp'; planks = buildPlanks('lvp'); caption('lvp'); setBtn('Start over', false);
+        root.classList.remove('is-done');
+        layCap = 0;
+      } else { ++job; layCap = layT; }                     // the visitor takes over the running lay
+      load('lvp');
+      lvpDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      lvpTick();
+      root.classList.add('is-sanding');
+      if (e.pointerType === 'mouse') root.setPointerCapture(e.pointerId);
+      kick();
+      return;
+    }
     if (mode !== 'refinish' || coat > 0 || settle > 0 || front >= 0) { ++job; clearAll(); mode = 'refinish'; root.classList.remove('is-done'); }
     ++job; // the visitor took over
     touched = true; hideHint();
@@ -512,6 +575,13 @@
     kick();
   });
   root.addEventListener('pointermove', function (e) {
+    if (lvpDrag && e.pointerId === lvpDrag.id) {
+      var d = Math.hypot(e.clientX - lvpDrag.x, e.clientY - lvpDrag.y);
+      lvpDrag.x = e.clientX; lvpDrag.y = e.clientY;
+      layCap = Math.min(layEnd(), layCap + (d / Math.max(240, cv.clientWidth)) * 1.6);
+      kick();
+      return;
+    }
     if (!down || e.pointerId !== down.id) return;
     var at = laneAt(e);
     if (!at) return;
@@ -523,6 +593,11 @@
     kick();
   });
   function up(e) {
+    if (lvpDrag && (!e || e.pointerId === lvpDrag.id)) {   // let go: the rest of the floor goes in
+      lvpDrag = null; root.classList.remove('is-sanding');
+      lvpFinish();
+      return;
+    }
     if (!down || (e && e.pointerId !== down.id)) return;
     down = null; pass = null;
     root.classList.remove('is-sanding');
@@ -535,6 +610,7 @@
 
   if (runBtn) runBtn.addEventListener('click', function () {
     touched = true;
+    if (onlyLvp) { if (mode === 'lvp') lvpIntro(false); else install('lvp'); return; }
     if (root.classList.contains('is-done') || mode !== 'refinish') { touched = true; intro(false); return; }
     root.dispatchEvent(new CustomEvent('stage:sand', { bubbles: true }));
     finishRefinish();
@@ -551,7 +627,12 @@
   root.classList.add('is-ready');
 
   /* ── start ── */
-  if (reduce) {
+  if (onlyLvp) {
+    // the stage starts after the page has painted its text (never competes with the LCP)
+    var goL = function () { lvpIntro(true); };
+    if (document.readyState === 'complete') setTimeout(goL, 60);
+    else window.addEventListener('load', function () { setTimeout(goL, 60); }, { once: true });
+  } else if (reduce) {
     coat = 3; settle = 1;
     load('final').then(function () { caption('done'); setBtn('Show the steps', false); root.classList.add('is-done'); redraw(); });
     load('worn');
@@ -566,6 +647,7 @@
     run: function (service) {
       touched = true;
       if (onlyRefinish && service !== 'hardwood-floor-refinishing') return;
+      if (onlyLvp) { if (service === 'lvp-flooring-installation' && mode !== 'lvp') install('lvp'); return; }
       if (service === 'lvp-flooring-installation') install('lvp');
       else if (service === 'hardwood-floor-installation') install('hardwood');
       else finishRefinish();

@@ -1,8 +1,12 @@
 /*!
- * cs-lead-form.js v0.2.0 · lead form
+ * cs-lead-form.js v0.4.0 · lead form
  *
  * Aprimora todo form[data-cs-form] da página (modos "steps" e "single"): validação, máscara de
  * telefone, foco gerenciado, eventos cs:* em document e envio JSON para o lead.php (mesma origem).
+ * v0.3.0: respostas estruturadas ([data-cs-answer="<chave>"] → answers) e o tipo do form
+ * (data-cs-form-type → form_type), para o CRM receber cada resposta numa chave própria.
+ * v0.4.0: bloco pergunta/resposta (form[data-cs-details="qa"] + [data-cs-question="<pergunta>"] → details, montado
+ * aqui e não pelo site) e o título da página (document.title → page_title).
  * Script clássico (IIFE), ES2020, zero dependências. Ordem de carga (defer):
  *   cs-config.js → cs-track.js → cs-lead-form.js → site.js
  *
@@ -17,7 +21,7 @@
   'use strict';
 
   // ── Constantes do contrato ────────────────────────────────────────────────
-  const VERSION = '0.2.0';
+  const VERSION = '0.4.0';
   const PREVIEW_MESSAGE = 'Preview: nothing was sent.';
   const SUBMIT_TIMEOUT_MS = 10000; // falha de rede ou timeout (10 s)
   const REDIRECT_DELAY_MS = 350; // redireciona após ~350 ms (tempo para o tracking disparar)
@@ -27,10 +31,17 @@
   const VALIDATED_FIELDS = ['zip', 'service', 'details', 'name', 'phone', 'email'];
   const PAYLOAD_FIELDS = ['zip', 'service', 'details', 'name', 'phone', 'email', 'sms_consent'];
   const STEP_NAMES = { 1: 'zip', 2: 'service', 3: 'contact' };
+  const ANSWER_KEY_RE = /^[a-z][a-z0-9_]{0,39}$/; // chave de [data-cs-answer]
+  const ANSWER_MAX = 1000; // o servidor aplica o limite de cada resposta (answers.<chave>.max)
+  const ANSWERS_MAX = 24;
+  const FORM_TYPE_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
   const NAME_MIN = 2;
   const NAME_MAX = 100;
   const EMAIL_MAX = 254;
-  const DETAILS_MAX = 1000;
+  const DETAILS_MAX = 2000; // o bloco pergunta/resposta inteiro cabe aqui (servidor: o mesmo limite)
+  const PAGE_TITLE_MAX = 200;
+  const QA_SKIPPED_NAMES = [HONEYPOT_FIELD, 'sms_consent']; // o aceite do SMS tem campos próprios, nunca entra no bloco
+  const QA_SKIPPED_TYPES = ['button', 'submit', 'reset', 'image', 'file'];
   const LEAD_ID_MAX = 200;
   const FIELD_NAME_MAX = 64;
   const ZIP_RE = /^\d{5}$/;
@@ -41,7 +52,7 @@
   const ACTION_SELECTOR = '[data-cs-next], [data-cs-back], [type="submit"]';
   const DOCUMENT_POSITION_FOLLOWING = 4; // Node.DOCUMENT_POSITION_FOLLOWING
 
-  // ── Funções puras (testadas em tests/construction-site-factory/lead-form/) ──
+  // ── Funções puras ─────────────────────────────────────────────────────────
 
   function toStr(value) {
     return value == null ? '' : String(value);
@@ -233,9 +244,128 @@
   }
 
   /**
+   * Respostas estruturadas: só chaves `^[a-z][a-z0-9_]{0,39}$`, valores string (array vira "a, b"),
+   * espaços aparados, vazios fora, no máximo 24 chaves. A ordem de chegada é mantida.
+   */
+  function sanitizeAnswers(input) {
+    const out = {};
+    if (!isPlainObject(input)) return out;
+    let count = 0;
+    Object.keys(input).forEach((key) => {
+      if (count >= ANSWERS_MAX || !ANSWER_KEY_RE.test(key)) return;
+      const raw = input[key];
+      const value = (Array.isArray(raw) ? raw.map(toStr).map((v) => v.trim()).filter(Boolean).join(', ') : toStr(raw))
+        .trim()
+        .slice(0, ANSWER_MAX);
+      if (!value) return;
+      out[key] = value;
+      count += 1;
+    });
+    return out;
+  }
+
+  function sanitizeFormType(value) {
+    const type = toStr(value).trim().toLowerCase();
+    return FORM_TYPE_RE.test(type) ? type : '';
+  }
+
+  /** Título da página (document.title): espaços colapsados, trim, no máximo 200 caracteres. */
+  function cleanPageTitle(value) {
+    return Array.from(toStr(value).replace(/\s+/g, ' ').trim()).slice(0, PAGE_TITLE_MAX).join('').trim();
+  }
+
+  /** Uma resposta do bloco: linhas aparadas, sem linhas vazias (a linha em branco separa os pares). */
+  function cleanQaAnswer(value) {
+    return toStr(value)
+      .replace(/\r\n?/g, '\n')
+      .split('\n')
+      .map((line) => line.replace(/[ \t]+/g, ' ').trim())
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  /**
+   * Bloco pergunta/resposta do details: "Pergunta\nResposta" por item, pares unidos por "\n\n", na ordem recebida.
+   * Várias respostas (checkboxes) viram "a, b". Item sem pergunta ou sem resposta fica fora. Corta em `max`
+   * caracteres (default DETAILS_MAX).
+   * @param {Array<{question: string, answers: string[]}>} items
+   */
+  function composeQaDetails(items, max) {
+    const limit = Number.isInteger(max) && max > 0 ? max : DETAILS_MAX;
+    if (!Array.isArray(items)) return '';
+    const blocks = [];
+    items.forEach((item) => {
+      if (!isPlainObject(item)) return;
+      const question = toStr(item.question).replace(/\s+/g, ' ').trim();
+      const list = Array.isArray(item.answers) ? item.answers : [item.answers];
+      const answers = list.map(cleanQaAnswer).filter(Boolean);
+      if (!question || !answers.length) return;
+      blocks.push(`${question}\n${answers.join(', ')}`);
+    });
+    const chars = Array.from(blocks.join('\n\n'));
+    return chars.length <= limit ? chars.join('') : chars.slice(0, limit).join('').trimEnd();
+  }
+
+  /**
+   * [hidden] no elemento ou num ancestral até o form. Os contêineres de passo ([data-cs-step]) não contam: o módulo
+   * esconde o passo que o visitante já deixou, e as respostas dele continuam valendo.
+   */
+  function isHiddenInForm(el, form) {
+    for (let node = el; node && node !== form; node = node.parentElement) {
+      if (node.hasAttribute('hidden') && !node.hasAttribute('data-cs-step')) return true;
+    }
+    return false;
+  }
+
+  function nearestQuestion(el, form) {
+    for (let node = el.parentElement; node && node !== form; node = node.parentElement) {
+      if (node.hasAttribute('data-cs-question')) return node;
+    }
+    return null;
+  }
+
+  /** Valores de um campo dentro de uma pergunta: marcado (radio/checkbox) ou não vazio; desabilitado não conta. */
+  function qaFieldValues(el) {
+    const tag = toStr(el.tagName).toUpperCase();
+    const type = toStr(el.type).toLowerCase();
+    if (el.disabled || QA_SKIPPED_NAMES.indexOf(toStr(el.name)) !== -1) return [];
+    if (tag === 'INPUT' && QA_SKIPPED_TYPES.indexOf(type) !== -1) return [];
+    if (type === 'radio' || type === 'checkbox') return el.checked ? [toStr(el.value)] : [];
+    if (tag === 'SELECT' && el.multiple) {
+      return Array.from(el.options || []).filter((option) => option.selected).map((option) => toStr(option.value));
+    }
+    return [toStr(el.value)];
+  }
+
+  /**
+   * Perguntas do form (form[data-cs-details="qa"]): cada [data-cs-question] na ordem do DOM, fora as escondidas
+   * ([hidden] nela ou num ancestral, exceto o passo), com os campos dela (pergunta aninhada fica com os seus).
+   * Só lê atributos e propriedades de campo: funciona com qualquer objeto no formato do DOM.
+   * @returns {Array<{question: string, answers: string[]}>}
+   */
+  function readQaItems(form) {
+    const items = [];
+    if (!form || typeof form.querySelectorAll !== 'function') return items;
+    Array.from(form.querySelectorAll('[data-cs-question]')).forEach((box) => {
+      const question = toStr(box.getAttribute('data-cs-question')).trim();
+      if (!question || isHiddenInForm(box, form)) return;
+      const answers = [];
+      Array.from(box.querySelectorAll('input, select, textarea')).forEach((el) => {
+        if (nearestQuestion(el, form) !== box) return;
+        qaFieldValues(el).forEach((value) => {
+          const text = toStr(value).trim();
+          if (text) answers.push(text);
+        });
+      });
+      if (answers.length) items.push({ question, answers });
+    });
+    return items;
+  }
+
+  /**
    * Corpo do POST, campo a campo.
-   * @param {object} input { formId, values, hasSmsField, smsConsentVersion, pageUrl, referrer,
-   *                         eventId, attribution, startedAt, clientTs }
+   * @param {object} input { formId, formType, values, answers, hasSmsField, smsConsentVersion, pageUrl,
+   *                         pageTitle, referrer, eventId, attribution, startedAt, clientTs }
    */
   function buildPayload(input) {
     const data = isPlainObject(input) ? input : {};
@@ -244,6 +374,7 @@
     const sms = values.sms_consent === 'yes' || values.sms_consent === 'no' ? values.sms_consent : null;
     return {
       form_id: toStr(data.formId),
+      form_type: sanitizeFormType(data.formType),
       zip: toStr(values.zip).trim(),
       service: toStr(values.service).trim(),
       details: toStr(values.details).trim(),
@@ -252,7 +383,9 @@
       email: toStr(values.email).trim(),
       sms_consent: data.hasSmsField ? sms : null,
       sms_consent_text_version: data.hasSmsField ? toStr(data.smsConsentVersion).trim() || null : null,
+      answers: sanitizeAnswers(data.answers),
       page_url: toStr(data.pageUrl),
+      page_title: cleanPageTitle(data.pageTitle),
       referrer: toStr(data.referrer),
       event_id: toStr(data.eventId),
       attribution: sanitizeAttribution(data.attribution),
@@ -269,12 +402,16 @@
     return id && id.length <= LEAD_ID_MAX ? id : null;
   }
 
-  /** Só campos do contrato; o honeypot e chaves desconhecidas nunca viram erro visível. */
+  /**
+   * Só campos do contrato e respostas (`answers.<chave>`); o honeypot e chaves desconhecidas nunca viram
+   * erro visível.
+   */
   function pickFieldErrors(errors) {
     const picked = {};
     if (!isPlainObject(errors)) return picked;
-    PAYLOAD_FIELDS.forEach((field) => {
-      if (!Object.prototype.hasOwnProperty.call(errors, field)) return;
+    Object.keys(errors).forEach((field) => {
+      const isAnswer = field.indexOf('answers.') === 0 && ANSWER_KEY_RE.test(field.slice(8));
+      if (!isAnswer && PAYLOAD_FIELDS.indexOf(field) === -1) return;
       const code = errors[field];
       if (code == null || code === false) return;
       picked[field] = toStr(code) || 'invalid';
@@ -398,6 +535,8 @@
     DEFAULT_ENDPOINT,
     LEAD_STORAGE_KEY,
     HONEYPOT_FIELD,
+    DETAILS_MAX,
+    PAGE_TITLE_MAX,
     STEP_NAMES,
     digitsOnly,
     normalizePhone,
@@ -414,6 +553,11 @@
     sanitizeAttribution,
     readAttribution,
     stripHash,
+    sanitizeAnswers,
+    sanitizeFormType,
+    cleanPageTitle,
+    composeQaDetails,
+    readQaItems,
     buildPayload,
     normalizeLeadId,
     pickFieldErrors,
@@ -540,6 +684,23 @@
         return checked ? checked.value : '';
       }
       return els[0].value;
+    }
+
+    /**
+     * [data-cs-answer="<chave>"] do form: radio/checkbox marcados e campos de texto/select com valor. Campo
+     * `disabled` não conta (a página desabilita a resposta que ficou escondida). Vários marcados = lista.
+     */
+    function readAnswers() {
+      const answers = {};
+      Array.from(form.querySelectorAll('[data-cs-answer]')).forEach((el) => {
+        const key = el.getAttribute('data-cs-answer');
+        if (!ANSWER_KEY_RE.test(key || '') || el.disabled) return;
+        if ((el.type === 'radio' || el.type === 'checkbox') && !el.checked) return;
+        const value = toStr(el.value).trim();
+        if (!value) return;
+        answers[key] = answers[key] ? [].concat(answers[key], value) : value;
+      });
+      return answers;
     }
 
     function stepOfElement(el) {
@@ -847,12 +1008,17 @@
       PAYLOAD_FIELDS.concat(HONEYPOT_FIELD).forEach((name) => {
         values[name] = fieldValue(name);
       });
+      // modo pergunta/resposta: o bloco montado das perguntas visíveis substitui o details da página
+      if (form.getAttribute('data-cs-details') === 'qa') values.details = composeQaDetails(readQaItems(form), DETAILS_MAX);
       const payload = buildPayload({
         formId,
+        formType: form.getAttribute('data-cs-form-type'),
         values,
+        answers: readAnswers(),
         hasSmsField: hasField('sms_consent'),
         smsConsentVersion: settings.smsConsentVersion,
         pageUrl: stripHash(window.location.href),
+        pageTitle: document.title,
         referrer: document.referrer,
         eventId,
         attribution: readAttribution(window),

@@ -86,6 +86,7 @@
         <li class="hdr__drop"><a href="/a-bueno-hardwood-floors-preview/#services" aria-haspopup="true">Services<svg class="ic" aria-hidden="true"><use href="#i-chev"></use></svg></a>
           <ul class="hdr__sub">
             <li><a href="/a-bueno-hardwood-floors-preview/hardwood-floor-refinishing/" data-cta-location="header-menu">Hardwood floor refinishing</a></li>
+            <li><a href="/a-bueno-hardwood-floors-preview/lvp-flooring-installation/" data-cta-location="header-menu">LVP flooring installation</a></li>
             <li><a href="/a-bueno-hardwood-floors-preview/#services" data-cta-location="header-menu">All services</a></li>
           </ul>
         </li>
@@ -118,19 +119,17 @@
     </div>
   </div>
   <div class="hero__copy">
-    <p class="hero__eyebrow" data-intro><svg class="hb" aria-hidden="true"><use href="#hb-mark"></use></svg><span class="hide-sm">Hardwood floor refinishing ·&nbsp;</span>Based in Fairfield,&nbsp;CT</p>
-    <h1 class="hero__h1" id="hero-title"><span class="h1__l1">Hardwood floor refinishing in Connecticut &amp;&nbsp;Westchester.</span>
+    <h1 class="hero__h1" id="hero-title"><span class="h1__l1"><svg class="hb" aria-hidden="true"><use href="#hb-mark"></use></svg><span>Hardwood floor refinishing in Connecticut &amp;&nbsp;Westchester</span></span>
       <span class="h1__l2"><span class="ln"><span>Sanded to bare&nbsp;wood.</span></span> <span class="ln"><span>Finished in multiple&nbsp;coats.</span></span></span></h1>
-    <p class="hero__sub" data-intro>Alex comes to your home for free, measures the floor and gives you your refinishing price during the visit. Then we sand it back to bare wood, add your color and seal it with multiple coats of&nbsp;finish.</p>
+    <p class="hero__sub" data-intro>Alex comes to your home for free, measures the floor and gives you your refinishing price during the&nbsp;visit.</p>
     <ul class="hero__chips" data-intro>
       <li><svg class="ic ic--fill" aria-hidden="true"><use href="#i-star"></use></svg>5.0 · 20 Google reviews</li>
       <li>Free home visit</li>
-      <li>Refinishing price at the visit</li>
       <li>CT HIC #0705573</li>
     </ul>
     <div class="hero__form" id="estimate" data-hero-form>
 
-<form class="qform qform--hero" id="quote-hero" data-cs-form="quote-hero" data-cs-mode="steps" action="/a-bueno-hardwood-floors-preview/api/lead.php" method="post" novalidate aria-labelledby="qf-title-hero"
+<form class="qform qform--hero" id="quote-hero" data-cs-form="quote-hero" data-cs-form-type="home" data-cs-details="qa" data-cs-mode="steps" action="/a-bueno-hardwood-floors-preview/api/lead.php" method="post" novalidate aria-labelledby="qf-title-hero"
   data-cs-msg-network="Something went wrong on our side and your request didn't go through. Please try again, or call or text (475) 999-1442."
   data-cs-msg-server="Something went wrong on our side and your request didn't go through. Please try again, or call or text (475) 999-1442."
   data-cs-msg-rate="Something went wrong on our side and your request didn't go through. Please try again, or call or text (475) 999-1442.">
@@ -174,7 +173,8 @@
 
   <div class="qstep" data-cs-step="2" hidden>
     <p class="qstep__q">Tell us about the floor</p>
-    <fieldset class="field" data-reason-for="refinish">
+    <div data-cs-question="General contractor request" data-gc-question hidden><input type="hidden" value="Yes"></div>
+    <fieldset class="field" data-reason-for="refinish" data-cs-question="What's going on?">
       <legend class="lbl">What's going on? <span class="opt">(optional)</span></legend>
       <div class="chips">
         <label class="chip"><input type="radio" name="reason" value="Worn, scratched or gray"><span>Worn, scratched or gray</span></label>
@@ -183,7 +183,7 @@
         <label class="chip"><input type="radio" name="reason" value="Want a new color"><span>Want a new color</span></label>
       </div>
     </fieldset>
-    <fieldset class="field" data-reason-for="install" hidden>
+    <fieldset class="field" data-reason-for="install" data-cs-question="What's the project?" hidden>
       <legend class="lbl">What's the project? <span class="opt">(optional)</span></legend>
       <div class="chips">
         <label class="chip"><input type="radio" name="reason" value="Replacing an old floor"><span>Replacing an old floor</span></label>
@@ -192,7 +192,7 @@
         <label class="chip"><input type="radio" name="reason" value="Finishing a new space"><span>Finishing a new space</span></label>
       </div>
     </fieldset>
-    <fieldset class="field" data-need="size">
+    <fieldset class="field" data-need="size" data-cs-question="About how much floor?">
       <legend class="lbl">About how much floor?</legend>
       <div class="sizes">
         <label class="size"><input type="radio" name="size" value="1-2 rooms"><span class="size__face"><svg viewBox="0 0 48 36" aria-hidden="true"><rect x="3" y="3" width="42" height="30" rx="2"/><rect class="on" x="3" y="3" width="21" height="30"/><path d="M24 3v30M3 18h21M24 14h21"/></svg><span>1–2 rooms</span></span></label>
@@ -202,14 +202,14 @@
       </div>
       <p class="err" data-need-error="size" hidden>Pick a rough size. 'Not sure yet' works.</p>
     </fieldset>
-    <fieldset class="field field--row" data-stairs>
+    <fieldset class="field field--row" data-stairs data-cs-question="Include the stairs?">
       <legend class="lbl">Include the stairs? <span class="opt">(treads only)</span></legend>
       <div class="chips chips--2">
         <label class="chip"><input type="radio" name="stairs" value="Yes"><span>Yes</span></label>
         <label class="chip"><input type="radio" name="stairs" value="No"><span>No</span></label>
       </div>
     </fieldset>
-    <div class="field">
+    <div class="field" data-cs-question="Anything else?">
       <label class="lbl" for="notes-hero">Anything else? <span class="opt">(optional)</span></label>
       <textarea class="input" id="notes-hero" name="notes" rows="2" maxlength="600" placeholder="Rooms, the color you have in mind, a listing or move-in date…" data-ph-home="Rooms, the color you have in mind, a listing or move-in date…" data-ph-gc="Company, job site town, start date, square footage…"></textarea>
     </div>
@@ -487,6 +487,7 @@
           <h3 class="svc__t">LVP installation</h3>
           <p>Waterproof vinyl plank for kitchens, baths and basements, built to handle kids and pets. We supply the material and install&nbsp;it.</p>
           <a class="btn btn--line" href="/a-bueno-hardwood-floors-preview/#estimate" data-service="lvp-flooring-installation" data-cta="svc-lvp" data-cta-location="services">Plan my LVP floor <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a>
+          <a class="link svc__page" href="/a-bueno-hardwood-floors-preview/lvp-flooring-installation/" data-cta-location="services">Where LVP works, room by room&nbsp;→</a>
         </div>
       </article>
       <article class="svc">
@@ -650,7 +651,7 @@
     </div>
     <div class="final__form" data-final-form>
 
-<form class="qform qform--lib" id="quote-final" data-cs-form="quote-final" data-cs-mode="steps" action="/a-bueno-hardwood-floors-preview/api/lead.php" method="post" novalidate aria-labelledby="qf-title-final"
+<form class="qform qform--lib" id="quote-final" data-cs-form="quote-final" data-cs-form-type="home" data-cs-details="qa" data-cs-mode="steps" action="/a-bueno-hardwood-floors-preview/api/lead.php" method="post" novalidate aria-labelledby="qf-title-final"
   data-cs-msg-network="Something went wrong on our side and your request didn't go through. Please try again, or call or text (475) 999-1442."
   data-cs-msg-server="Something went wrong on our side and your request didn't go through. Please try again, or call or text (475) 999-1442."
   data-cs-msg-rate="Something went wrong on our side and your request didn't go through. Please try again, or call or text (475) 999-1442.">
@@ -691,7 +692,8 @@
 
   <div class="qstep" data-cs-step="2" hidden>
     <p class="qstep__q">Tell us about the floor</p>
-    <fieldset class="field" data-reason-for="refinish">
+    <div data-cs-question="General contractor request" data-gc-question hidden><input type="hidden" value="Yes"></div>
+    <fieldset class="field" data-reason-for="refinish" data-cs-question="What's going on?">
       <legend class="lbl">What's going on? <span class="opt">(optional)</span></legend>
       <div class="chips">
         <label class="chip"><input type="radio" name="reason" value="Worn, scratched or gray"><span>Worn, scratched or gray</span></label>
@@ -700,7 +702,7 @@
         <label class="chip"><input type="radio" name="reason" value="Want a new color"><span>Want a new color</span></label>
       </div>
     </fieldset>
-    <fieldset class="field" data-reason-for="install" hidden>
+    <fieldset class="field" data-reason-for="install" data-cs-question="What's the project?" hidden>
       <legend class="lbl">What's the project? <span class="opt">(optional)</span></legend>
       <div class="chips">
         <label class="chip"><input type="radio" name="reason" value="Replacing an old floor"><span>Replacing an old floor</span></label>
@@ -709,7 +711,7 @@
         <label class="chip"><input type="radio" name="reason" value="Finishing a new space"><span>Finishing a new space</span></label>
       </div>
     </fieldset>
-    <fieldset class="field" data-need="size">
+    <fieldset class="field" data-need="size" data-cs-question="About how much floor?">
       <legend class="lbl">About how much floor?</legend>
       <div class="sizes">
         <label class="size"><input type="radio" name="size" value="1-2 rooms"><span class="size__face"><svg viewBox="0 0 48 36" aria-hidden="true"><rect x="3" y="3" width="42" height="30" rx="2"/><rect class="on" x="3" y="3" width="21" height="30"/><path d="M24 3v30M3 18h21M24 14h21"/></svg><span>1–2 rooms</span></span></label>
@@ -719,14 +721,14 @@
       </div>
       <p class="err" data-need-error="size" hidden>Pick a rough size. 'Not sure yet' works.</p>
     </fieldset>
-    <fieldset class="field field--row" data-stairs>
+    <fieldset class="field field--row" data-stairs data-cs-question="Include the stairs?">
       <legend class="lbl">Include the stairs? <span class="opt">(treads only)</span></legend>
       <div class="chips chips--2">
         <label class="chip"><input type="radio" name="stairs" value="Yes"><span>Yes</span></label>
         <label class="chip"><input type="radio" name="stairs" value="No"><span>No</span></label>
       </div>
     </fieldset>
-    <div class="field">
+    <div class="field" data-cs-question="Anything else?">
       <label class="lbl" for="notes-final">Anything else? <span class="opt">(optional)</span></label>
       <textarea class="input" id="notes-final" name="notes" rows="2" maxlength="600" placeholder="Rooms, the color you have in mind, a listing or move-in date…" data-ph-home="Rooms, the color you have in mind, a listing or move-in date…" data-ph-gc="Company, job site town, start date, square footage…"></textarea>
     </div>
@@ -822,6 +824,7 @@
         <ul>
           <li><a href="/a-bueno-hardwood-floors-preview/#services">Services</a></li>
           <li><a href="/a-bueno-hardwood-floors-preview/hardwood-floor-refinishing/">Hardwood floor refinishing</a></li>
+          <li><a href="/a-bueno-hardwood-floors-preview/lvp-flooring-installation/">LVP flooring installation</a></li>
           <li><a href="/a-bueno-hardwood-floors-preview/#areas">Areas</a></li>
           <li><a href="/a-bueno-hardwood-floors-preview/?audience=gc#estimate" data-gc-link data-cta="footer-gc" data-cta-location="footer">General contractors</a></li>
         </ul>
@@ -854,6 +857,7 @@
       <li><a href="/a-bueno-hardwood-floors-preview/#services" data-menu-link><span aria-hidden="true">03</span>Services</a>
         <ul class="smenu__subs">
           <li><a href="/a-bueno-hardwood-floors-preview/hardwood-floor-refinishing/" data-menu-link data-cta-location="menu">Hardwood floor refinishing</a></li>
+          <li><a href="/a-bueno-hardwood-floors-preview/lvp-flooring-installation/" data-menu-link data-cta-location="menu">LVP flooring installation</a></li>
         </ul>
       </li>
       <li><a href="/a-bueno-hardwood-floors-preview/#reviews" data-menu-link data-here><span aria-hidden="true">04</span>Reviews</a></li>

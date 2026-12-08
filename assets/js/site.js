@@ -138,7 +138,6 @@
   }
 
   forms.forEach(function (form) {
-    var details = $('[data-details]', form);
     var sumBox = $('[data-request-summary]', form), sumText = $('[data-request-summary-text]', form), face = $('[data-ticket-face]', form);
     var stepEls = $$('[data-cs-step]', form);
     var nowEl = $('[data-step-now]', form);
@@ -153,18 +152,8 @@
       }
       if (st) { st.hidden = !refinish; if (!refinish) $$('input', st).forEach(function (i) { i.checked = false; }); }
     }
+    // o "details" que vai ao CRM é montado pelo lead-form (data-cs-details="qa"); aqui só o resumo
     function compose() {
-      var notesEl = form.querySelector('[name="notes"]');
-      var notes = notesEl ? notesEl.value.trim().replace(/\s+/g, ' ') : '';
-      var sms = one(form, 'sms_consent');
-      var parts = [];
-      if (form.getAttribute('data-audience') === 'gc') parts.push('Audience: General contractor');
-      if (one(form, 'reason')) parts.push('Reason: ' + one(form, 'reason'));
-      if (one(form, 'size')) parts.push('Size: ' + one(form, 'size'));
-      if (one(form, 'stairs')) parts.push('Stairs: ' + one(form, 'stairs'));
-      parts.push('Text messages: ' + (sms || 'unanswered'));
-      if (notes) parts.push('Notes: ' + notes);
-      if (details) details.value = parts.join(' | ').slice(0, 1000);
       if (sumBox && sumText) {
         var zip = (form.querySelector('[name="zip"]') || {}).value || '';
         var bits = [form.getAttribute('data-audience') === 'gc' ? 'GC' : '', NAMES[svcOf(form)] || '', one(form, 'reason'), one(form, 'size'), one(form, 'stairs') === 'Yes' ? 'Stairs: yes' : '', /^\d{5}$/.test(zip) ? 'ZIP ' + zip : ''].filter(Boolean);
@@ -237,6 +226,7 @@
     if (!form) return;
     if (gc) form.setAttribute('data-audience', 'gc'); else form.removeAttribute('data-audience');
     var badge = $('[data-gc-badge]', form); if (badge) badge.hidden = !gc;
+    var gcq = $('[data-gc-question]', form); if (gcq) gcq.hidden = !gc; // entra no bloco do CRM só no pedido de GC
     var notes = form.querySelector('[name="notes"]');
     if (notes) notes.placeholder = notes.getAttribute(gc ? 'data-ph-gc' : 'data-ph-home') || notes.placeholder;
     $$('.qform__gclink', form).forEach(function (l) { l.hidden = gc; });
@@ -301,6 +291,8 @@
       if (o.reason) setRadio(heroForm, 'reason', o.reason);
       if (o.stairs) setRadio(heroForm, 'stairs', 'Yes');
       if (o.zip) { var z = heroForm.querySelector('[name="zip"]'); if (z) { z.value = o.zip; z.dispatchEvent(new Event('input', { bubbles: true })); } }
+      // o cômodo escolhido num cartão (página de LVP: "Room: kitchen") vai para a nota do passo 2, só se ela estiver vazia
+      if (o.note) { var nt = heroForm.querySelector('[name="notes"]'); if (nt && !nt.value) { nt.value = o.note; nt.dispatchEvent(new Event('input', { bubbles: true })); } }
       var focusEl = onStep1 ? (o.zip ? (heroForm.querySelector('[name="service"]:checked') ? $('[data-cs-step="1"] [data-cs-next]', heroForm) : heroForm.querySelector('[name="service"]')) : heroForm.querySelector('[name="zip"]')) : null;
       if (focusEl) focusEl.focus({ preventScroll: true });
     }, wait);
@@ -311,7 +303,7 @@
       if (a.hasAttribute('data-menu-link')) return;
       e.preventDefault();
       var reason = a.getAttribute('data-reason');
-      goEstimate({ service: a.getAttribute('data-service') || (reason ? 'hardwood-floor-refinishing' : ''), reason: reason, stairs: a.hasAttribute('data-stairs-yes') });
+      goEstimate({ service: a.getAttribute('data-service') || (reason ? 'hardwood-floor-refinishing' : ''), reason: reason, stairs: a.hasAttribute('data-stairs-yes'), note: a.getAttribute('data-note') || '' });
     });
   });
 
@@ -814,6 +806,15 @@
     }, { threshold: 0.5 });
     io.observe(v);
   });
+
+  /* ── LVP · as plantas dos cômodos: o piso entra de parede a parede (da parede do fundo para a porta) quando a planta
+     chega à tela. Desenho identificado como Illustration. Reduced motion / sem JS: o piso já assentado. ── */
+  if (hasST && !reduce) {
+    $$('[data-plan] .plan__floor').forEach(function (fl) {
+      gsap.fromTo(fl, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 1.4, ease: 'steps(9)',
+        scrollTrigger: { trigger: fl, start: 'top 82%', once: true } });
+    });
+  }
 
   if (hasST) window.addEventListener('load', function () { window.ScrollTrigger.refresh(); });
 })();
