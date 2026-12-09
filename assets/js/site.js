@@ -166,13 +166,16 @@
         }
       }
     }
+    // stairs "Yes" (refinish only) = it may be just the stairs: the floor size becomes optional
+    function stairsOnlyOk() { var st = $('[data-stairs]', form); return !!st && !st.hidden && one(form, 'stairs') === 'Yes'; }
+    function syncSizeOpt() { var o = $('[data-size-opt]', form); if (o) o.hidden = !stairsOnlyOk(); }
     // step 2 size is required but is not a module field: checked here before the module moves on
     function need(show) {
       var miss = [];
       $$('[data-need]', form).forEach(function (fs) {
         if (fs.closest('[data-cs-step]').hidden) return;
         var name = fs.getAttribute('data-need');
-        var ok = !!form.querySelector('[name="' + name + '"]:checked');
+        var ok = !!form.querySelector('[name="' + name + '"]:checked') || (name === 'size' && stairsOnlyOk());
         var err = $('[data-need-error="' + name + '"]', form);
         if (err && (show || ok)) err.hidden = ok;
         $$('input', fs).forEach(function (i) { if (show || ok) i.setAttribute('aria-invalid', ok ? 'false' : 'true'); });
@@ -193,9 +196,11 @@
     form.addEventListener('submit', compose, true);
     form.addEventListener('change', function (e) {
       if (e.target && e.target.name === 'service') syncService();
+      if (e.target && (e.target.name === 'service' || e.target.name === 'stairs')) { syncSizeOpt(); need(false); }
       if (e.target && e.target.name === 'size') need(false);
       compose();
     });
+    syncSizeOpt();
     form.addEventListener('input', compose);
     var edit = $('[data-edit-request]', form);
     if (edit) edit.addEventListener('click', function () {
