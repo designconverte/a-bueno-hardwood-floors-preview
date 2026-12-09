@@ -74,15 +74,15 @@
   window.addEventListener('scroll', onScrollHeader, { passive: true });
   onScrollHeader();
 
-  /* menu igual em todas as páginas: "Our work / Reviews / Areas" (data-here) rolam dentro da página quando ela tem a seção
-     (as páginas de serviço têm #work, #process, #reviews, #areas); sem a seção, continuam indo para a da home.
-     A página atual fica marcada no "Services ▾", no menu do celular e no rodapé. */
+  /* menu igual em todas as páginas: "Our work / Reviews" (data-here) rolam dentro da página quando ela tem a seção
+     (as páginas de serviço têm #work, #process, #reviews); sem a seção, continuam indo para a da home. "Areas" leva à
+     /service-area/. A página atual fica marcada no menu do cabeçalho, no menu do celular e no rodapé. */
   $$('a[data-here]').forEach(function (a) {
     var h = a.getAttribute('href') || '', id = h.slice(h.indexOf('#'));
     if (id.length > 1 && $(id)) a.setAttribute('href', id);
   });
   var curPath = location.pathname.replace(/index\.html$/, '');
-  $$('.hdr__sub a, .smenu__subs a, .ftr a').forEach(function (a) {
+  $$('.hdr__nav a, .smenu__nav a, .ftr a').forEach(function (a) {
     var h = a.getAttribute('href') || '';
     if (h.indexOf('#') === -1 && h.length > 1 && curPath.slice(-h.length) === h) a.setAttribute('aria-current', 'page');
   });
